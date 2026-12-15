@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数字スライドパズル</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      background: #f4f6f9;
+      color: #222;
+    }
+    h1 { margin-bottom: 8px; font-size: 1.5rem; }
+    .info { margin-bottom: 16px; font-size: 1rem; }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 90px);
+      grid-template-rows: repeat(3, 90px);
+      gap: 8px;
+      background: #334155;
+      padding: 10px;
+      border-radius: 12px;
+    }
+    .tile {
+      background: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.8rem;
+      font-weight: bold;
+      color: #0f172a;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .tile:hover:not(.empty) { background: #e2e8f0; }
+    .tile.empty { background: transparent; cursor: default; }
+    .tile.correct { background: #dcfce7; }
+    button.reset {
+      margin-top: 18px;
+      padding: 10px 20px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      background: #2563eb;
+      color: #fff;
+      cursor: pointer;
+    }
+    button.reset:hover { background: #1d4ed8; }
+    .message {
+      margin-top: 12px;
+      font-weight: bold;
+      color: #16a34a;
+      min-height: 1.4em;
+    }
+  </style>
+</head>
+<body>
+  <h1>数字スライドパズル</h1>
+  <div class="info">手数: <span id="moves">0</span></div>
+  <div class="board" id="board"></div>
+  <button class="reset" id="reset">シャッフルし直す</button>
+  <div class="message" id="message"></div>
+
+  <script>
+    const size = 3;
+    let tiles = [];
+    let moves = 0;
+
+    const boardEl = document.getElementById("board");
+    const movesEl = document.getElementById("moves");
+    const messageEl = document.getElementById("message");
+    const resetEl = document.getElementById("reset");
+
+    function isSolvable(arr) {
+      const nums = arr.filter(n => n !== 0);
+      let inv = 0;
+      for (let i = 0; i < nums.length; i++) {
+        for (let j = i + 1; j < nums.length; j++) {
+          if (nums[i] > nums[j]) inv++;
+        }
+      }
+      return inv % 2 === 0;
+    }
+
+    function isSolved(arr) {
+      for (let i = 0; i < size * size - 1; i++) {
+        if (arr[i] !== i + 1) return false;
+      }
+      return arr[size * size - 1] === 0;
+    }
+
+    function shuffle() {
+      const base = [1, 2, 3, 4, 5, 6, 7, 8, 0];
+      do {
+        for (let i = base.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [base[i], base[j]] = [base[j], base[i]];
+        }
+      } while (!isSolvable(base) || isSolved(base));
+
+      tiles = base;
+      moves = 0;
+      movesEl.textContent = moves;
+      messageEl.textContent = "";
+      render();
+    }
+
+    function moveTile(index) {
+      const emptyIndex = tiles.indexOf(0);
+      const r1 = Math.floor(index / size), c1 = index % size;
+      const r2 = Math.floor(emptyIndex / size), c2 = emptyIndex % size;
+      const distance = Math.abs(r1 - r2) + Math.abs(c1 - c2);
+
+      if (distance === 1) {
+        [tiles[index], tiles[emptyIndex]] = [tiles[emptyIndex], tiles[index]];
+        moves++;
+        movesEl.textContent = moves;
+        render();
+        if (isSolved(tiles)) {
+          messageEl.textContent = `クリア！おめでとう（${moves}手）`;
+        }
+      }
+    }
+
+    function render() {
+      boardEl.innerHTML = "";
+      tiles.forEach((val, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "tile";
+        if (val === 0) {
+          btn.classList.add("empty");
+          btn.disabled = true;
+        } else {
+          btn.textContent = val;
+          if (val === idx + 1) btn.classList.add("correct");
+          btn.addEventListener("click", () => moveTile(idx));
+        }
+        boardEl.appendChild(btn);
+      });
+    }
+
+    resetEl.addEventListener("click", shuffle);
+    shuffle();
+  </script>
+</body>
+</html>
